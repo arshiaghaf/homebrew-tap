@@ -1,0 +1,21 @@
+name: Test Baseline cask updater
+on:
+  pull_request:
+    paths:
+      - .github/scripts/**
+      - .github/workflows/**
+      - Casks/baseline.rb
+  push:
+    branches: [main]
+    paths:
+      - .github/scripts/**
+      - .github/workflows/**
+      - Casks/baseline.rb
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 -m unittest discover -s .github/scripts
