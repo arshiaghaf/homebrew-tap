@@ -36,7 +36,7 @@ brew uninstall --cask arshiaghaf/tap/baseline
 brew uninstall --cask --zap arshiaghaf/tap/baseline
 ```
 
-> [`baseline`](https://github.com/arshiaghaf/baseline) can manage Homebrew app updates and uninstall Homebrew-managed apps for you, including casks from this tap.
+> [`baseline`](https://github.com/arshiaghaf/baseline) can manage Homebrew app updates and uninstall Homebrew-managed apps for you, including casks from this tap. Baseline itself checks for updates with Sparkle. You can also run `brew upgrade --cask arshiaghaf/tap/baseline` to update a Homebrew installation.
 
 ## Notes
 
