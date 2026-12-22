@@ -32,6 +32,14 @@ class CaskTests(unittest.TestCase):
                 updater.update_cask(path, "0.12.0", "a" * 64)
             self.assertEqual(path.read_text(), result)
 
+    def test_self_updating_cask_declaration_survives_upgrade(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "baseline.rb"
+            path.write_text(CASK.replace("\nend", "\n  auto_updates true\nend"))
+            updater.update_cask(path, "0.13.1", "b" * 64)
+            self.assertEqual(path.read_text().count("  auto_updates true\n"), 1)
+            self.assertIn('version "0.13.1"', path.read_text())
+
     def test_release_verification(self):
         dmg = b"notarized fixture dmg"
         digest = hashlib.sha256(dmg).hexdigest()
