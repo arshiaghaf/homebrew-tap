@@ -1,6 +1,6 @@
 cask "baseline" do
-  version "0.13.0"
-  sha256 "91d8f511179b15150fd1a082b29bd274be654ba8c4635df27f446fbfba5b8d96"
+  version "0.13.1"
+  sha256 "f1c92d1ff1104a9accb0387038d85c92425f078481720967825da9988766af22"
 
   url "https://github.com/arshiaghaf/baseline/releases/download/v#{version}/Baseline-#{version}.dmg"
   name "Baseline"
