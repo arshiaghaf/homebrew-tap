@@ -1,8 +1,8 @@
 cask "baseline" do
-  version "0.12.0"
-  sha256 "6dcfa811edbeb75822decb7231044d9bee0f0cf6de740539bdcab64c9c13270d"
+  version "0.13.0"
+  sha256 "91d8f511179b15150fd1a082b29bd274be654ba8c4635df27f446fbfba5b8d96"
 
-  url "https://github.com/arshiaghaf/baseline/releases/download/v#{version}/Baseline-#{version}-unsigned.dmg"
+  url "https://github.com/arshiaghaf/baseline/releases/download/v#{version}/Baseline-#{version}.dmg"
   name "Baseline"
   desc "Manage app updates from App Store, Homebrew, Sparkle, and direct downloads"
   homepage "https://github.com/arshiaghaf/baseline"
