@@ -16,6 +16,10 @@ on:
     types:
       - baseline-release
 
+concurrency:
+  group: baseline-cask-update
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
@@ -33,7 +37,6 @@ jobs:
 
       - name: Update Baseline cask
         env:
-          GITHUB_TOKEN: ${{ github.token }}
           INPUT_TAG: ${{ inputs.tag }}
           PAYLOAD_TAG: ${{ github.event.client_payload.tag }}
         run: |
@@ -55,5 +58,5 @@ jobs:
             exit 0
           fi
 
-          git commit -m "baseline: update cask for ${tag}"
+          git commit -m "chore: update Baseline cask for ${tag}"
           git push
