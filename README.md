@@ -41,4 +41,4 @@ brew uninstall --cask --zap arshiaghaf/tap/baseline
 ## Notes
 
 - Run `brew info --cask arshiaghaf/tap/<name>` for cask details.
-- `baseline` releases are unsigned and not notarized yet, so macOS Gatekeeper may warn when opening the app.
+- Baseline 0.13.0 and later releases use a Developer ID-signed, Apple-notarized disk image. Older releases through 0.12.0 remain unsigned and may trigger a macOS Gatekeeper warning.
