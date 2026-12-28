@@ -1,6 +1,6 @@
 cask "magic-charger" do
-  version "2026.1228.2"
-  sha256 "631240efd7ed1e77c5e151e2ebcf3616a46ef984038e0a83d0cd90752f07333c"
+  version "2026.1228.3"
+  sha256 "6bdbbcf2dbe9aa5f04c35d507b92f12a6ae0ae68a6de819eb07501fabbcc3f25"
 
   url "https://github.com/arshiaghaf/magic-charger/releases/download/v#{version}/Magic-Charger-#{version}.dmg"
   name "Magic Charger"
