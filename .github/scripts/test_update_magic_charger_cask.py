@@ -46,11 +46,14 @@ class CaskTests(unittest.TestCase):
         }
 
         def check(data=release, payload=dmg, alias=dmg, manifest=checksum, recheck=release):
-            with patch.object(updater, "request", side_effect=[
+            with patch.object(updater, "verify_apple_dmg") as verify, patch.object(updater, "request", side_effect=[
                 io.BytesIO(json.dumps(data).encode()), io.BytesIO(payload),
                 io.BytesIO(alias), io.BytesIO(manifest), io.BytesIO(json.dumps(recheck).encode())
             ]):
-                return updater.verified_release_digest("v0.1.0")
+                result = updater.verified_release_digest("v0.1.0")
+                verify.assert_called_once()
+                self.assertEqual(verify.call_args.args[1], "0.1.0")
+                return result
 
         self.assertEqual(check(), digest)
         for changed in ({"draft": True}, {"prerelease": True}, {"tag_name": "v0.1.1"},
@@ -68,3 +71,16 @@ class CaskTests(unittest.TestCase):
                                          *release["assets"][2:]]}, alias=altered)
         with self.assertRaises(SystemExit):
             updater.verified_release_digest("v0.1.0-beta")
+
+    def test_failed_apple_verification_blocks_updates(self):
+        dmg = b"untrusted DMG"
+        digest = hashlib.sha256(dmg).hexdigest()
+        release = {"tag_name": "v0.1.0", "draft": False, "prerelease": False,
+                   "assets": [{"name": "appcast.xml", "size": 1, "state": "uploaded"},
+                              {"name": "Magic-Charger-0.1.0.dmg", "size": len(dmg),
+                               "state": "uploaded", "digest": "sha256:" + digest}]}
+        with patch.object(updater, "request", side_effect=[
+            io.BytesIO(json.dumps(release).encode()), io.BytesIO(dmg)
+        ]), patch.object(updater, "verify_apple_dmg", side_effect=SystemExit("invalid Apple signature")):
+            with self.assertRaisesRegex(SystemExit, "invalid Apple signature"):
+                updater.verified_release_digest("v0.1.0")

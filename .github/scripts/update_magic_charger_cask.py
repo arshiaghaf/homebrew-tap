@@ -6,6 +6,9 @@ import hashlib
 import json
 import pathlib
 import re
+import subprocess
+import tempfile
+import plistlib
 import urllib.request
 
 REPOSITORY = "arshiaghaf/magic-charger"
@@ -28,6 +31,43 @@ def version_parts(version):
     return tuple(map(int, version.split(".")))
 
 
+def verify_apple_dmg(dmg, version):
+    """Check Apple trust and the actual packaged application, without launching it."""
+    def run(*command):
+        return subprocess.run(command, check=True, capture_output=True, text=True).stdout
+
+    run("/usr/bin/xcrun", "stapler", "validate", str(dmg))
+    run("/usr/sbin/spctl", "--assess", "--type", "open", "--context", "context:primary-signature", str(dmg))
+    with tempfile.TemporaryDirectory(prefix="magic-charger-check-") as directory:
+        mount = pathlib.Path(directory) / "mount"
+        mount.mkdir()
+        run("/usr/bin/hdiutil", "attach", "-readonly", "-nobrowse", "-noautoopen", "-mountpoint", str(mount), str(dmg))
+        try:
+            app = mount / "Magic Charger.app"
+            with (app / "Contents/Info.plist").open("rb") as file:
+                info = plistlib.load(file)
+            if (info.get("CFBundleIdentifier") != "co.arshia.magiccharger" or
+                    info.get("CFBundleShortVersionString") != version or
+                    info.get("CFBundleExecutable") != "MagicCharger" or
+                    info.get("LSMinimumSystemVersion") != "14.0"):
+                raise SystemExit("downloaded app identity, version or minimum OS mismatch")
+            run("/usr/bin/codesign", "--verify", "--deep", "--strict", str(app))
+            details = subprocess.run(
+                ["/usr/bin/codesign", "-d", "--verbose=4", str(app)],
+                check=True, capture_output=True, text=True,
+            ).stderr.splitlines()
+            if ("TeamIdentifier=QYB6GN2HTX" not in details or
+                    not any(line.startswith("Authority=Developer ID Application: ") and
+                            line.endswith("(QYB6GN2HTX)") for line in details)):
+                raise SystemExit("unexpected app signing identity")
+            run("/usr/sbin/spctl", "--assess", "--type", "execute", str(app))
+            executable = app / "Contents/MacOS/MagicCharger"
+            if run("/usr/bin/lipo", "-archs", str(executable)).split() != ["arm64"]:
+                raise SystemExit("downloaded app is not ARM64-only")
+        finally:
+            run("/usr/bin/hdiutil", "detach", str(mount))
+
+
 def verified_release_digest(tag):
     if not re.fullmatch("v" + VERSION, tag):
         raise SystemExit("expected stable vX.Y.Z tag")
@@ -44,7 +84,7 @@ def verified_release_digest(tag):
             raise SystemExit(f"missing or incomplete asset: {name}")
         return matches[0]
 
-    def verified_download(name, url):
+    def verified_download(name, url, destination=None):
         item = asset(name)
         digest = hashlib.sha256()
         length = 0
@@ -52,6 +92,8 @@ def verified_release_digest(tag):
             while chunk := response.read(1024 * 1024):
                 digest.update(chunk)
                 length += len(chunk)
+                if destination is not None:
+                    destination.write(chunk)
         fingerprint = digest.hexdigest()
         if item.get("digest") != f"sha256:{fingerprint}" or length != item["size"]:
             raise SystemExit(f"download bytes do not match GitHub release asset: {name}")
@@ -59,7 +101,11 @@ def verified_release_digest(tag):
 
     asset("appcast.xml")
     base = f"https://github.com/{REPOSITORY}/releases/download/{tag}/"
-    digest = verified_download(filename, base + filename)
+    with tempfile.TemporaryDirectory(prefix="magic-charger-release-") as directory:
+        dmg_path = pathlib.Path(directory) / filename
+        with dmg_path.open("wb") as file:
+            digest = verified_download(filename, base + filename, destination=file)
+        verify_apple_dmg(dmg_path, version)
     alias_digest = verified_download(ALIAS, f"https://github.com/{REPOSITORY}/releases/latest/download/{ALIAS}")
     if alias_digest != digest:
         raise SystemExit("latest download alias does not match the versioned DMG")
