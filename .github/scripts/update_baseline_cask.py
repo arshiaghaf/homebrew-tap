@@ -10,11 +10,12 @@ import pathlib
 import re
 import urllib.request
 
+from release_version import tag_version, version_parts as parse_version
+
 
 BASELINE_REPOSITORY = "arshiaghaf/baseline"
 USER_AGENT = "arshiaghaf-homebrew-tap-updater"
 CONTRACT = json.loads(pathlib.Path(__file__).with_name("baseline-release-contract.json").read_text())
-VERSION = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]?)\.(?:0|[1-9][0-9]?)"
 
 
 def request(url: str):
@@ -33,9 +34,7 @@ def sha256(url: str) -> str:
 
 
 def version_parts(version: str) -> tuple[int, ...]:
-    if not re.fullmatch(VERSION, version):
-        raise SystemExit("expected a stable x.y.z version with minor and patch below 100")
-    return tuple(map(int, version.split(".")))
+    return parse_version(version, legacy_minor_patch_below_100=True)
 
 
 def asset_filename(version: str) -> str:
@@ -45,7 +44,7 @@ def asset_filename(version: str) -> str:
 
 
 def verified_release_digest(tag: str) -> str:
-    version = tag[1:]
+    version = tag_version(tag, legacy_minor_patch_below_100=True)
     artifact = asset_filename(version)
     with request(f"https://api.github.com/repos/{BASELINE_REPOSITORY}/releases/latest") as response:
         release = json.load(response)
@@ -106,13 +105,11 @@ def update_cask(path: pathlib.Path, version: str, digest: str) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tag", required=True, help="Release tag, e.g. v0.13.0")
+    parser.add_argument("--tag", required=True, help="Release tag, e.g. v2026.1228.1")
     args = parser.parse_args()
 
     tag = args.tag.strip()
-    if not re.fullmatch("v" + VERSION, tag):
-        raise SystemExit("tag must look like v0.13.0")
-    version = tag[1:]
+    version = tag_version(tag, legacy_minor_patch_below_100=True)
     path = pathlib.Path("Casks/baseline.rb")
     if not path.exists():
         raise SystemExit(f"{path} does not exist")

@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Magic Charger release tag, e.g. v0.1.0"
+        description: "Magic Charger release tag, e.g. v2026.1228.1"
         required: true
         type: string
       request_id:
