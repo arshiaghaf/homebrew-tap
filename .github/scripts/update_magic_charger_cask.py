@@ -11,8 +11,9 @@ import tempfile
 import plistlib
 import urllib.request
 
+from release_version import tag_version, version_parts
+
 REPOSITORY = "arshiaghaf/magic-charger"
-VERSION = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
 CASK_URL = f"https://github.com/{REPOSITORY}/releases/download/v#{{version}}/Magic-Charger-#{{version}}.dmg"
 ALIAS = "MagicCharger.dmg"
 
@@ -23,12 +24,6 @@ def request(url):
         urllib.request.Request(url, headers={"User-Agent": "arshiaghaf-homebrew-tap-updater"}),
         timeout=60,
     )
-
-
-def version_parts(version):
-    if not re.fullmatch(VERSION, version):
-        raise SystemExit("expected stable x.y.z version")
-    return tuple(map(int, version.split(".")))
 
 
 def verify_apple_dmg(dmg, version):
@@ -69,9 +64,7 @@ def verify_apple_dmg(dmg, version):
 
 
 def verified_release_digest(tag):
-    if not re.fullmatch("v" + VERSION, tag):
-        raise SystemExit("expected stable vX.Y.Z tag")
-    version = tag[1:]
+    version = tag_version(tag)
     filename = f"Magic-Charger-{version}.dmg"
     with request(f"https://api.github.com/repos/{REPOSITORY}/releases/latest") as response:
         release = json.load(response)
@@ -152,14 +145,13 @@ def main():
     parser.add_argument("--tag", required=True)
     args = parser.parse_args()
     tag = args.tag.strip()
-    if not re.fullmatch("v" + VERSION, tag):
-        raise SystemExit("tag must look like v0.1.0")
+    version = tag_version(tag)
     path = pathlib.Path("Casks/magic-charger.rb")
     if not path.exists():
         raise SystemExit("first cask must be installed in the tap from a verified release")
     digest = verified_release_digest(tag)
-    update_cask(path, tag[1:], digest)
-    print(f"{digest}  Magic-Charger-{tag[1:]}.dmg")
+    update_cask(path, version, digest)
+    print(f"{digest}  Magic-Charger-{version}.dmg")
     return 0
 
 
