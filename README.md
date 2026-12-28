@@ -23,6 +23,7 @@ brew install --cask <name>
 ### Casks
 
 - `baseline` - Manage and update all the apps installed on your Mac in one app (Apple Silicon only).
+- [`magic-charger`](https://github.com/arshiaghaf/magic-charger) - Charging reminders for Magic Keyboard and Magic Mouse (Apple Silicon, macOS 14 or later). Install with `brew install --cask arshiaghaf/tap/magic-charger`.
 
 ## Update / Uninstall
 
