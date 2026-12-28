@@ -11,7 +11,7 @@ import tempfile
 import plistlib
 import urllib.request
 
-from release_version import tag_version, version_parts
+from release_version import calendar_build, tag_version, version_parts
 
 REPOSITORY = "arshiaghaf/magic-charger"
 CASK_URL = f"https://github.com/{REPOSITORY}/releases/download/v#{{version}}/Magic-Charger-#{{version}}.dmg"
@@ -24,6 +24,17 @@ def request(url):
         urllib.request.Request(url, headers={"User-Agent": "arshiaghaf-homebrew-tap-updater"}),
         timeout=60,
     )
+
+
+def verify_app_info(info, version):
+    # Magic Charger has exactly one published historical semver.
+    expected_build = "1" if version == "0.1.0" else str(calendar_build(version))
+    if (info.get("CFBundleIdentifier") != "co.arshia.magiccharger" or
+            info.get("CFBundleShortVersionString") != version or
+            info.get("CFBundleVersion") != expected_build or
+            info.get("CFBundleExecutable") != "MagicCharger" or
+            info.get("LSMinimumSystemVersion") != "14.0"):
+        raise SystemExit("downloaded app identity, version, build or minimum OS mismatch")
 
 
 def verify_apple_dmg(dmg, version):
@@ -41,11 +52,7 @@ def verify_apple_dmg(dmg, version):
             app = mount / "Magic Charger.app"
             with (app / "Contents/Info.plist").open("rb") as file:
                 info = plistlib.load(file)
-            if (info.get("CFBundleIdentifier") != "co.arshia.magiccharger" or
-                    info.get("CFBundleShortVersionString") != version or
-                    info.get("CFBundleExecutable") != "MagicCharger" or
-                    info.get("LSMinimumSystemVersion") != "14.0"):
-                raise SystemExit("downloaded app identity, version or minimum OS mismatch")
+            verify_app_info(info, version)
             run("/usr/bin/codesign", "--verify", "--deep", "--strict", str(app))
             details = subprocess.run(
                 ["/usr/bin/codesign", "-d", "--verbose=4", str(app)],

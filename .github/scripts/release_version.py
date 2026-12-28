@@ -34,3 +34,12 @@ def tag_version(tag: str, *, legacy_minor_patch_below_100: bool = False) -> str:
     version = tag[1:]
     version_parts(version, legacy_minor_patch_below_100=legacy_minor_patch_below_100)
     return version
+
+
+def calendar_build(version: str) -> int:
+    year, month_day, sequence = version_parts(version)
+    if year < 2026:
+        raise SystemExit("calendar build requested for a legacy release")
+    month, day = divmod(month_day, 100)
+    elapsed = (datetime.date(year, month, day) - datetime.date(2026, 1, 1)).days
+    return 1_000_000 + elapsed * 100 + sequence

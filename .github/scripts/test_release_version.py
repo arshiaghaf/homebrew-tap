@@ -76,3 +76,25 @@ class UpdaterTransitionTests(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     updater.verified_release_digest("v2026.229.1")
                 request.assert_not_called()
+
+
+class CalendarBuildTests(unittest.TestCase):
+    def test_known_builds_and_boundaries(self):
+        from release_version import calendar_build
+        self.assertEqual(calendar_build("2026.101.1"), 1000001)
+        self.assertEqual(calendar_build("2026.1228.2"), 1036102)
+        self.assertLess(calendar_build("2026.1231.99"), calendar_build("2027.101.1"))
+        self.assertLess(calendar_build("2028.228.99"), calendar_build("2028.229.1"))
+        with self.assertRaises(SystemExit):
+            calendar_build("0.1.0")
+
+    def test_magic_plist_build_matches_exact_version(self):
+        from update_magic_charger_cask import verify_app_info
+        for version, build in (("0.1.0", "1"), ("2026.1228.2", "1036102"), ("2027.104.1", "1036801")):
+            info = {"CFBundleIdentifier": "co.arshia.magiccharger",
+                    "CFBundleShortVersionString": version, "CFBundleVersion": build,
+                    "CFBundleExecutable": "MagicCharger", "LSMinimumSystemVersion": "14.0"}
+            verify_app_info(info, version)
+            for bad_build in (None, "0", str(int(build) + 1)):
+                with self.subTest(version=version, bad_build=bad_build), self.assertRaises(SystemExit):
+                    verify_app_info({**info, "CFBundleVersion": bad_build}, version)
