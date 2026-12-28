@@ -1,0 +1,56 @@
+name: Update Magic Charger Cask
+run-name: Update Magic Charger cask for ${{ inputs.tag || github.event.client_payload.tag }}${{ inputs.request_id && format(' ({0})', inputs.request_id) || '' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Magic Charger release tag, e.g. v0.1.0"
+        required: true
+        type: string
+      request_id:
+        description: "Unique caller-generated ID used to identify this workflow run"
+        required: false
+        type: string
+  repository_dispatch:
+    types:
+      - magic-charger-release
+
+concurrency:
+  group: magic-charger-cask-update
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  update-magic-charger-cask:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Verify release and update cask
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          PAYLOAD_TAG: ${{ github.event.client_payload.tag }}
+        run: |
+          tag="${INPUT_TAG:-$PAYLOAD_TAG}"
+          python3 .github/scripts/update_magic_charger_cask.py --tag "$tag"
+          ruby -c Casks/magic-charger.rb
+      - name: Commit and push
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          PAYLOAD_TAG: ${{ github.event.client_payload.tag }}
+        run: |
+          tag="${INPUT_TAG:-$PAYLOAD_TAG}"
+          git add Casks/magic-charger.rb
+          if git diff --cached --quiet; then
+            echo "Casks/magic-charger.rb already up to date for ${tag}"
+            exit 0
+          fi
+          git commit -m "chore: update Magic Charger cask for ${tag}"
+          git push
